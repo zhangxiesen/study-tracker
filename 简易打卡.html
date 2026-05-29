@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习打卡</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  overflow: hidden;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  letter-spacing: 2px;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 12px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+/* Month nav */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 12px;
+}
+
+.month-nav button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: #f0f0f5;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  color: #555;
+  transition: background 0.2s;
+}
+
+.month-nav button:hover {
+  background: #e0e0eb;
+}
+
+.month-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+}
+
+/* Calendar */
+.calendar {
+  padding: 0 16px 12px;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #999;
+  padding: 8px 0;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.day {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  position: relative;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.day:hover {
+  background: #f0f0f8;
+}
+
+.day.other-month {
+  color: #ccc;
+  pointer-events: none;
+}
+
+.day.today {
+  font-weight: 800;
+  color: #667eea;
+}
+
+.day.checked {
+  background: #667eea;
+  color: #fff;
+}
+
+.day.checked:hover {
+  background: #5a6fd6;
+}
+
+.day .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  position: absolute;
+  bottom: 4px;
+}
+
+.day.checked .dot {
+  background: rgba(255,255,255,0.7);
+}
+
+/* Today's info */
+.today-info {
+  padding: 16px 24px;
+  border-top: 1px solid #f0f0f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.today-label strong {
+  color: #333;
+}
+
+.btn-check {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-check.checked {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.btn-check.unchecked {
+  background: #667eea;
+  color: #fff;
+}
+
+.btn-check:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}
+
+/* Note section */
+.note-section {
+  padding: 0 24px 20px;
+}
+
+.note-section label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #888;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.note-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #eee;
+  border-radius: 12px;
+  font-size: 14px;
+  resize: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.note-input:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+/* Day detail modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.2s;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%;
+  max-width: 380px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: slideUp 0.25s;
+}
+
+.modal h3 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  color: #333;
+}
+
+.modal .date-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.modal .date-badge.done {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.modal .date-badge.miss {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.modal textarea {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #eee;
+  border-radius: 12px;
+  font-size: 14px;
+  resize: none;
+  font-family: inherit;
+  margin-bottom: 16px;
+}
+
+.modal textarea:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.modal-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-save {
+  background: #667eea;
+  color: #fff;
+}
+
+.btn-save:hover {
+  background: #5a6fd6;
+}
+
+.btn-cancel {
+  background: #f0f0f5;
+  color: #666;
+}
+
+.btn-cancel:hover {
+  background: #e0e0eb;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>学习打卡</h1>
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-num" id="streakCount">0</div>
+        <div class="stat-label">连续打卡</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-label">累计打卡</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="month-nav">
+    <button id="prevMonth" title="上个月">&lt;</button>
+    <span class="month-title" id="monthTitle"></span>
+    <button id="nextMonth" title="下个月">&gt;</button>
+  </div>
+
+  <div class="calendar">
+    <div class="weekdays">
+      <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+    </div>
+    <div class="days" id="daysGrid"></div>
+  </div>
+
+  <div class="today-info">
+    <span class="today-label">今天 <strong id="todayDate"></strong></span>
+    <button class="btn-check unchecked" id="todayCheckBtn">打卡</button>
+  </div>
+
+  <div class="note-section">
+    <label for="todayNote">今日学习笔记</label>
+    <textarea class="note-input" id="todayNote" rows="3" placeholder="今天学了什么..."></textarea>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <span class="date-badge" id="modalBadge"></span>
+    <textarea id="modalNote" rows="4" placeholder="记录学习内容..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modalCancel">取消</button>
+      <button class="btn-save" id="modalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'study_tracker_data';
+
+// { "2026-05-28": { checked: true, note: "学了React" }, ... }
+let data = {};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = {};
+  }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getKey(year, month, day) {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function isChecked(year, month, day) {
+  return data[getKey(year, month, day)]?.checked || false;
+}
+
+function getNote(year, month, day) {
+  return data[getKey(year, month, day)]?.note || '';
+}
+
+function setDay(year, month, day, checked, note) {
+  const key = getKey(year, month, day);
+  if (checked || note) {
+    data[key] = { checked, note: note || '' };
+  } else {
+    delete data[key];
+  }
+  saveData();
+}
+
+function calcStreak() {
+  const today = new Date();
+  let streak = 0;
+  const d = new Date(today);
+  while (true) {
+    const key = getKey(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    if (!data[key]?.checked) break;
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function calcTotal() {
+  return Object.values(data).filter(d => d.checked).length;
+}
+
+// State
+let currentYear, currentMonth;
+let selectedDay = null;
+
+const today = new Date();
+const todayYear = today.getFullYear();
+const todayMonth = today.getMonth() + 1;
+const todayDay = today.getDate();
+
+function render() {
+  loadData();
+  currentYear = currentYear || todayYear;
+  currentMonth = currentMonth || todayMonth;
+
+  document.getElementById('monthTitle').textContent =
+    `${currentYear}年 ${currentMonth}月`;
+  document.getElementById('streakCount').textContent = calcStreak();
+  document.getElementById('totalCount').textContent = calcTotal();
+  document.getElementById('todayDate').textContent =
+    `${todayYear}年${todayMonth}月${todayDay}日`;
+
+  renderCalendar();
+  renderTodayInfo();
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('daysGrid');
+  grid.innerHTML = '';
+
+  const firstDay = new Date(currentYear, currentMonth - 1, 1);
+  const lastDay = new Date(currentYear, currentMonth, 0);
+  const startDayOfWeek = firstDay.getDay();
+  const daysInMonth = lastDay.getDate();
+
+  const prevLastDay = new Date(currentYear, currentMonth - 1, 0);
+  const daysInPrevMonth = prevLastDay.getDate();
+
+  // Previous month filler
+  for (let i = startDayOfWeek - 1; i >= 0; i--) {
+    const day = daysInPrevMonth - i;
+    const el = document.createElement('div');
+    el.className = 'day other-month';
+    el.textContent = day;
+    grid.appendChild(el);
+  }
+
+  // Current month days
+  for (let day = 1; day <= daysInMonth; day++) {
+    const el = document.createElement('div');
+    el.className = 'day';
+    el.textContent = day;
+
+    if (currentYear === todayYear && currentMonth === todayMonth && day === todayDay) {
+      el.classList.add('today');
+    }
+
+    if (isChecked(currentYear, currentMonth, day)) {
+      el.classList.add('checked');
+    }
+
+    if (getNote(currentYear, currentMonth, day)) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      el.appendChild(dot);
+    }
+
+    el.addEventListener('click', () => openModal(currentYear, currentMonth, day));
+    grid.appendChild(el);
+  }
+
+  // Next month filler
+  const totalCells = startDayOfWeek + daysInMonth;
+  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for (let day = 1; day <= remaining; day++) {
+    const el = document.createElement('div');
+    el.className = 'day other-month';
+    el.textContent = day;
+    grid.appendChild(el);
+  }
+}
+
+function renderTodayInfo() {
+  const checked = isChecked(todayYear, todayMonth, todayDay);
+  const btn = document.getElementById('todayCheckBtn');
+  const noteEl = document.getElementById('todayNote');
+
+  if (checked) {
+    btn.textContent = '已打卡';
+    btn.className = 'btn-check checked';
+  } else {
+    btn.textContent = '打卡';
+    btn.className = 'btn-check unchecked';
+  }
+
+  noteEl.value = getNote(todayYear, todayMonth, todayDay);
+}
+
+// Modal
+function openModal(year, month, day) {
+  selectedDay = { year, month, day };
+  const key = getKey(year, month, day);
+  const entry = data[key] || { checked: false, note: '' };
+
+  document.getElementById('modalTitle').textContent =
+    `${year}年${month}月${day}日`;
+  const badge = document.getElementById('modalBadge');
+  if (entry.checked) {
+    badge.textContent = '已打卡';
+    badge.className = 'date-badge done';
+  } else {
+    badge.textContent = '未打卡';
+    badge.className = 'date-badge miss';
+  }
+  document.getElementById('modalNote').value = entry.note || '';
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.add('hidden');
+  selectedDay = null;
+}
+
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.getElementById('modalSave').addEventListener('click', function() {
+  if (!selectedDay) return;
+  const note = document.getElementById('modalNote').value.trim();
+  const key = getKey(selectedDay.year, selectedDay.month, selectedDay.day);
+  const wasChecked = data[key]?.checked || false;
+  setDay(selectedDay.year, selectedDay.month, selectedDay.day, wasChecked, note);
+  closeModal();
+  render();
+});
+
+// Quick toggle for today
+document.getElementById('todayCheckBtn').addEventListener('click', function() {
+  const key = getKey(todayYear, todayMonth, todayDay);
+  const entry = data[key] || { checked: false, note: '' };
+  setDay(todayYear, todayMonth, todayDay, !entry.checked, entry.note);
+  render();
+});
+
+// Auto-save today's note on input
+let noteTimer;
+document.getElementById('todayNote').addEventListener('input', function() {
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => {
+    const note = this.value.trim();
+    const key = getKey(todayYear, todayMonth, todayDay);
+    const entry = data[key] || { checked: false, note: '' };
+    setDay(todayYear, todayMonth, todayDay, entry.checked, note);
+    render();
+  }, 400);
+});
+
+// Month navigation
+document.getElementById('prevMonth').addEventListener('click', function() {
+  if (currentMonth === 1) {
+    currentMonth = 12;
+    currentYear--;
+  } else {
+    currentMonth--;
+  }
+  render();
+});
+
+document.getElementById('nextMonth').addEventListener('click', function() {
+  if (currentMonth === 12) {
+    currentMonth = 1;
+    currentYear++;
+  } else {
+    currentMonth++;
+  }
+  render();
+});
+
+// Keyboard shortcut
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+
+// Init
+render();
+</script>
+</body>
+</html>

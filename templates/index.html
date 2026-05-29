@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自律进步群学习打卡</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #fff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --primary: #6366f1;
+    --primary-light: #eef2ff;
+    --success: #10b981;
+    --success-light: #ecfdf5;
+    --danger: #ef4444;
+    --danger-light: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  .app { max-width:1200px; margin:0 auto; padding:20px 16px 60px; }
+
+  /* Two-column layout */
+  .main-layout { display:flex; gap:20px; align-items:flex-start; }
+  .main-content { flex:1; min-width:0; }
+
+  /* Leaderboard */
+  .leaderboard { width:260px; flex-shrink:0; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); position:sticky; top:20px; overflow:hidden; }
+  .leaderboard-header { background:linear-gradient(135deg, #6366f1, #8b5cf6); color:#fff; padding:16px; display:flex; align-items:center; gap:8px; }
+  .leaderboard-header .trophy { font-size:20px; }
+  .leaderboard-header h3 { font-size:16px; font-weight:700; }
+  .leaderboard-body { padding:8px 12px 12px; }
+  .leaderboard-item { display:flex; align-items:center; gap:10px; padding:10px 8px; border-radius:var(--radius-sm); transition:background .15s; }
+  .leaderboard-item:hover { background:#f8fafc; }
+  .lb-rank { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; color:#94a3b8; background:#f1f5f9; }
+  .lb-rank.gold { background:#fef3c7; color:#d97706; }
+  .lb-rank.silver { background:#e2e8f0; color:#64748b; }
+  .lb-rank.bronze { background:#fed7aa; color:#c2410c; }
+  .lb-avatar { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+  .lb-name { flex:1; font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-count { font-size:13px; font-weight:700; color:var(--primary); }
+  .lb-empty { text-align:center; padding:24px 16px; color:var(--text-secondary); font-size:13px; }
+
+  /* Header */
+  .header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+  .header h1 { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+  .header h1 span { color:var(--primary); }
+
+  /* Date nav */
+  .date-nav { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:var(--radius); padding:4px; box-shadow:var(--shadow); }
+  .date-nav button { border:none; background:transparent; cursor:pointer; padding:6px 10px; border-radius:var(--radius-sm); font-size:16px; color:var(--text-secondary); transition:all .15s; }
+  .date-nav button:hover { background:var(--primary-light); color:var(--primary); }
+  .date-nav .date-display { font-weight:600; font-size:14px; padding:6px 12px; min-width:120px; text-align:center; cursor:pointer; border-radius:var(--radius-sm); transition:all .15s; }
+  .date-nav .date-display:hover { background:var(--primary-light); }
+  .date-nav .today-btn { font-size:12px; font-weight:600; color:var(--primary); padding:6px 14px; }
+
+  /* Stats bar */
+  .stats-bar { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:20px; }
+  .stat-card { background:var(--card); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); display:flex; align-items:center; gap:12px; }
+  .stat-icon { width:40px; height:40px; border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .stat-icon.members { background:#eef2ff; color:#6366f1; }
+  .stat-icon.today { background:#ecfdf5; color:#10b981; }
+  .stat-icon.streak { background:#fff7ed; color:#f97316; }
+  .stat-info .stat-val { font-size:20px; font-weight:700; }
+  .stat-info .stat-label { font-size:12px; color:var(--text-secondary); }
+
+  /* Member bar */
+  .member-bar { display:flex; align-items:center; gap:12px; margin-bottom:20px; padding:16px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); overflow-x:auto; }
+  .member-bar-label { font-size:13px; font-weight:600; color:var(--text-secondary); white-space:nowrap; }
+  .member-chips { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .member-chip { display:flex; align-items:center; gap:6px; background:var(--primary-light); padding:6px 12px 6px 6px; border-radius:20px; font-size:13px; font-weight:500; cursor:default; transition:all .15s; position:relative; }
+  .member-chip.active { background:var(--primary); color:#fff; }
+  .member-avatar { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+  .member-chip .delete-member { margin-left:2px; cursor:pointer; opacity:0.6; font-size:14px; line-height:1; padding:0 2px; transition:opacity .15s; }
+  .member-chip .delete-member:hover { opacity:1; }
+  .add-member-btn { display:flex; align-items:center; gap:4px; border:2px dashed var(--border); background:transparent; padding:6px 14px; border-radius:20px; font-size:13px; cursor:pointer; color:var(--text-secondary); transition:all .15s; white-space:nowrap; }
+  .add-member-btn:hover { border-color:var(--primary); color:var(--primary); }
+
+  /* Add member form */
+  .add-form-row { display:flex; gap:8px; }
+  .add-form-row input { border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:13px; outline:none; width:120px; }
+  .add-form-row input:focus { border-color:var(--primary); }
+  .add-form-row button { border:none; background:var(--primary); color:#fff; border-radius:20px; padding:6px 14px; font-size:13px; cursor:pointer; font-weight:500; }
+  .color-dots { display:flex; gap:4px; }
+  .color-dot { width:16px; height:16px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:all .15s; }
+  .color-dot.selected { border-color:var(--text); }
+
+  /* Task grid */
+  .task-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:16px; }
+  .member-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; transition:box-shadow .2s; }
+  .member-card:hover { box-shadow:var(--shadow-md); }
+  .member-card-header { padding:16px 16px 12px; display:flex; align-items:center; justify-content:space-between; }
+  .member-card-info { display:flex; align-items:center; gap:10px; }
+  .member-card-avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:#fff; }
+  .member-card-name { font-weight:600; font-size:15px; }
+  .member-card-stats { display:flex; gap:16px; margin-left:auto; font-size:12px; color:var(--text-secondary); }
+  .checkin-btn { border:1.5px solid var(--success); background:var(--success-light); color:var(--success); border-radius:var(--radius-sm); padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+  .checkin-btn.checked { background:var(--success); color:#fff; }
+  .checkin-btn.unchecked { background:var(--danger-light); color:var(--danger); border-color:var(--danger); }
+
+  .member-card-tasks { padding:0 16px 16px; }
+  .task-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm); transition:background .15s; }
+  .task-item:hover { background:#f8fafc; }
+  .task-checkbox { width:20px; height:20px; border-radius:50%; border:2px solid #cbd5e1; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all .2s; font-size:12px; }
+  .task-checkbox.done { background:var(--success); border-color:var(--success); color:#fff; }
+  .task-title { font-size:14px; flex:1; }
+  .task-title.done { text-decoration:line-through; color:#94a3b8; }
+  .task-delete { opacity:0; cursor:pointer; color:#94a3b8; font-size:16px; padding:2px 4px; transition:all .15s; border:none; background:none; }
+  .task-item:hover .task-delete { opacity:1; }
+  .task-delete:hover { color:var(--danger); }
+
+  .add-task-row { display:flex; gap:6px; margin-top:8px; }
+  .add-task-row input { flex:1; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; font-size:13px; outline:none; }
+  .add-task-row input:focus { border-color:var(--primary); }
+  .add-task-row button { border:none; background:var(--primary); color:#fff; border-radius:var(--radius-sm); padding:8px 14px; font-size:13px; cursor:pointer; font-weight:500; white-space:nowrap; }
+
+  .empty-tasks { text-align:center; padding:20px; color:var(--text-secondary); font-size:13px; }
+
+  /* Modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal { background:var(--card); border-radius:var(--radius); padding:24px; min-width:320px; max-width:90vw; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+  .modal h3 { margin-bottom:16px; }
+  .modal input { width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; font-size:14px; outline:none; margin-bottom:12px; }
+  .modal input:focus { border-color:var(--primary); }
+  .modal .color-picker { display:flex; gap:8px; margin-bottom:16px; }
+  .modal .color-picker .color-dot { width:28px; height:28px; }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; }
+  .modal-actions button { padding:8px 20px; border-radius:var(--radius-sm); font-size:14px; cursor:pointer; font-weight:500; }
+  .btn-cancel { background:var(--bg); border:1px solid var(--border); color:var(--text); }
+  .btn-confirm { background:var(--primary); border:none; color:#fff; }
+
+  /* Alert */
+  .alert-bar { background:#fef2f2; border:1px solid #fecaca; border-radius:var(--radius); padding:14px 18px; margin-bottom:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .alert-bar .alert-icon { font-size:20px; flex-shrink:0; }
+  .alert-bar .alert-text { font-size:14px; color:#991b1b; flex:1; min-width:200px; }
+  .alert-bar .alert-text strong { font-weight:700; }
+  .alert-bar .alert-list { display:flex; gap:8px; flex-wrap:wrap; }
+  .alert-badge { background:#fee2e2; color:#991b1b; padding:4px 12px; border-radius:16px; font-size:13px; font-weight:500; display:flex; align-items:center; gap:4px; }
+  .alert-badge .days { font-weight:700; }
+  .alert-badge.never { background:#fecaca; }
+
+  .hidden { display:none !important; }
+
+  /* Fireworks canvas */
+  #fireworksCanvas { position:fixed; inset:0; z-index:200; pointer-events:none; }
+
+  /* Congrats modal */
+  .congrats-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:300; display:flex; align-items:center; justify-content:center; animation:fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .congrats-card { background:#fff; border-radius:20px; padding:32px 28px 24px; max-width:420px; width:90%; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); animation:popIn .4s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .congrats-card .icon { font-size:48px; margin-bottom:8px; }
+  .congrats-card h2 { font-size:22px; margin-bottom:4px; color:#1e293b; }
+  .congrats-card .member-tag { display:inline-block; background:#eef2ff; color:#6366f1; padding:2px 14px; border-radius:12px; font-size:13px; font-weight:600; margin-bottom:16px; }
+  .congrats-card .quote { font-size:15px; line-height:1.7; color:#475569; margin-bottom:20px; padding:16px; background:#f8fafc; border-radius:12px; border-left:3px solid #6366f1; text-align:left; }
+  .congrats-card button { border:none; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border-radius:24px; padding:10px 36px; font-size:15px; font-weight:600; cursor:pointer; transition:transform .15s; }
+  .congrats-card button:hover { transform:scale(1.05); }
+
+  @media (max-width: 800px) {
+    .main-layout { flex-direction:column; }
+    .leaderboard { width:100%; position:static; }
+  }
+  @media (max-width: 640px) {
+    .header { flex-direction:column; align-items:flex-start; }
+    .task-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <h1><span>#</span> 自律进步群学习打卡</h1>
+    <div class="date-nav">
+      <button onclick="changeDate(-1)" title="前一天">◀</button>
+      <div class="date-display" onclick="pickDate()" id="dateDisplay"></div>
+      <button onclick="changeDate(1)" title="后一天">▶</button>
+      <button class="today-btn" onclick="goToday()">今天</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="main-content">
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon members">👥</div>
+      <div class="stat-info"><div class="stat-val" id="statMembers">0</div><div class="stat-label">成员数</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon today">✅</div>
+      <div class="stat-info"><div class="stat-val" id="statToday">0</div><div class="stat-label">今日已打卡</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon streak">📋</div>
+      <div class="stat-info"><div class="stat-val" id="statTasks">0</div><div class="stat-label">今日任务完成</div></div>
+    </div>
+  </div>
+
+  <!-- Alert: >3 days no check-in -->
+  <div class="alert-bar hidden" id="absentAlert">
+    <div class="alert-icon">⚠️</div>
+    <div class="alert-text" id="absentText"></div>
+    <div class="alert-list" id="absentList"></div>
+  </div>
+
+  <!-- Member bar -->
+  <div class="member-bar">
+    <div class="member-bar-label">成员</div>
+    <div class="member-chips" id="memberChips"></div>
+    <button class="add-member-btn" onclick="showAddMember()">+ 添加成员</button>
+  </div>
+
+  <!-- Task grid -->
+  <div class="task-grid" id="taskGrid"></div>
+    </div><!-- /main-content -->
+
+    <!-- Leaderboard -->
+    <div class="leaderboard">
+      <div class="leaderboard-header">
+        <span class="trophy">🏆</span>
+        <h3>坚持学习排行榜</h3>
+      </div>
+      <div class="leaderboard-body" id="leaderboardBody">
+        <div class="lb-empty">暂无成员</div>
+      </div>
+    </div>
+  </div><!-- /main-layout -->
+</div>
+
+<!-- Add member modal -->
+<div class="modal-overlay hidden" id="addMemberModal">
+  <div class="modal">
+    <h3>添加新成员</h3>
+    <input type="text" id="newMemberName" placeholder="输入成员名称" maxlength="20" autofocus>
+    <div class="color-picker" id="colorPicker"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="hideAddMember()">取消</button>
+      <button class="btn-confirm" onclick="addMember()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fireworks canvas -->
+<canvas id="fireworksCanvas" class="hidden"></canvas>
+
+<!-- Congrats modal -->
+<div class="congrats-overlay hidden" id="congratsOverlay">
+  <div class="congrats-card">
+    <div class="icon">🎉</div>
+    <h2>打卡成功！</h2>
+    <div class="member-tag" id="congratsMember"></div>
+    <div class="quote" id="congratsQuote"></div>
+    <button onclick="closeCongrats()">继续加油</button>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ef4444','#14b8a6'];
+
+const QUOTES = [
+  '须知少壮不努力，老大徒伤悲，愿你惜时向学，不负流年。',
+  '莫待黑发不知勤学早，白首方悔读书迟，当下耕耘，便是最好时光。',
+  '求学之路从无捷径，正所谓书山有路勤为径，学海无涯苦作舟，勤勉终会抵达远方。',
+  '才华从不是凭空而来，宝剑锋从磨砺出，梅花香自苦寒来，深耕自会有所成。',
+  '盛年不重来，一日难再晨，把握珍贵韶华，潜心读书精进。',
+  '及时当勉励，岁月不待人，收拾心情，在学识里奔赴更好的自己。',
+  '少年当立凌云志，切莫莫等闲，白了少年头，空悲切。',
+  '纵使前路漫漫，亦要穷且益坚，不坠青云之志，以学识为翼逐梦前行。',
+  '少年自有一腔热血，当勤学本领，不负男儿何不带吴钩，收取关山五十州的意气。',
+  '求知旅途漫长，愿你秉持初心，践行路漫漫其修远兮，吾将上下而求索。',
+  '坚持博览群书，终能体会读书破万卷，下笔如有神的从容。',
+  '求学难免艰辛，请相信千淘万漉虽辛苦，吹尽狂沙始到金，付出皆有回响。'
+];
+let currentDate = todayStr();
+let selectedColor = COLORS[0];
+let members = [];
+let tasks = [];
+let stats = [];
+let allMembersData = [];
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+// ---------- Date ----------
+function updateDateDisplay() {
+  const d = new Date(currentDate + 'T00:00:00');
+  const opts = { month:'long', day:'numeric', weekday:'short' };
+  document.getElementById('dateDisplay').textContent =
+    `${currentDate} ${d.toLocaleDateString('zh-CN', {weekday:'short'})}`;
+}
+function changeDate(delta) {
+  const d = new Date(currentDate + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  currentDate = d.toISOString().slice(0,10);
+  refreshAll();
+}
+function goToday() { currentDate = todayStr(); refreshAll(); }
+function pickDate() {
+  const input = document.createElement('input');
+  input.type = 'date'; input.value = currentDate;
+  input.style.cssText = 'position:absolute;opacity:0;pointer-events:none;';
+  document.body.appendChild(input);
+  input.showPicker ? input.showPicker() : input.click();
+  input.addEventListener('change', () => { currentDate = input.value; refreshAll(); input.remove(); });
+  input.addEventListener('blur', () => input.remove());
+}
+
+// ---------- API ----------
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers:{'Content-Type':'application/json'}, ...opts });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error || 'Request failed'); }
+  return res.json();
+}
+
+// ---------- Members ----------
+function showAddMember() {
+  selectedColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+  renderColorPicker();
+  document.getElementById('newMemberName').value = '';
+  document.getElementById('addMemberModal').classList.remove('hidden');
+  document.getElementById('newMemberName').focus();
+}
+function hideAddMember() { document.getElementById('addMemberModal').classList.add('hidden'); }
+function renderColorPicker() {
+  document.getElementById('colorPicker').innerHTML = COLORS.map(c =>
+    `<div class="color-dot${c === selectedColor ? ' selected' : ''}" style="background:${c}" onclick="selectColor('${c}')"></div>`
+  ).join('');
+}
+function selectColor(c) { selectedColor = c; renderColorPicker(); }
+
+async function addMember() {
+  const name = document.getElementById('newMemberName').value.trim();
+  if (!name) return;
+  await api('/api/members', { method:'POST', body:JSON.stringify({name, avatar_color:selectedColor}) });
+  hideAddMember();
+  refreshAll();
+}
+
+async function deleteMember(id) {
+  if (!confirm('确定要删除该成员及其所有数据吗？')) return;
+  await api('/api/members/' + id, { method:'DELETE' });
+  refreshAll();
+}
+
+// ---------- Tasks ----------
+async function addTask(memberId) {
+  const input = document.getElementById('task-input-' + memberId);
+  const title = input.value.trim();
+  if (!title) return;
+  await api('/api/tasks', { method:'POST', body:JSON.stringify({member_id:memberId, title, date:currentDate}) });
+  input.value = '';
+  refreshAll();
+}
+
+async function toggleTask(taskId) {
+  const task = tasks.find(t => t.id === taskId);
+  const wasCompleted = task ? task.completed : false;
+  const res = await api('/api/tasks/' + taskId, { method:'PATCH' });
+  if (!wasCompleted && res.completed) {
+    // Task just completed: show congrats
+    showCongrats(res.member_name);
+  }
+  refreshAll();
+}
+async function deleteTask(taskId) { await api('/api/tasks/' + taskId, { method:'DELETE' }); refreshAll(); }
+async function manualCheckin(memberId) {
+  await api('/api/checkins', { method:'POST', body:JSON.stringify({member_id:memberId, date:currentDate}) });
+  const m = stats.find(s => s.id === memberId);
+  if (m) showCongrats(m.name);
+  refreshAll();
+}
+async function removeCheckin(memberId) {
+  await api('/api/checkins', { method:'DELETE', body:JSON.stringify({member_id:memberId, date:currentDate}) });
+  refreshAll();
+}
+
+// ---------- Congrats + Fireworks ----------
+function randomQuote() {
+  return QUOTES[Math.floor(Math.random() * QUOTES.length)];
+}
+
+function showCongrats(name) {
+  document.getElementById('congratsMember').textContent = name;
+  document.getElementById('congratsQuote').textContent = randomQuote();
+  document.getElementById('congratsOverlay').classList.remove('hidden');
+  startFireworks();
+}
+
+function closeCongrats() {
+  document.getElementById('congratsOverlay').classList.add('hidden');
+  stopFireworks();
+}
+
+// Fireworks particle engine
+let fireworksParticles = [];
+let fireworksAnimId = null;
+let fireworksCtx = null;
+
+function startFireworks() {
+  const canvas = document.getElementById('fireworksCanvas');
+  canvas.classList.remove('hidden');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  fireworksCtx = canvas.getContext('2d');
+  fireworksParticles = [];
+  // Burst particles from center-bottom area
+  const cx = canvas.width / 2;
+  const cy = canvas.height * 0.6;
+  const colors = ['#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ef4444','#14b8a6','#f97316','#06b6d4'];
+  for (let i = 0; i < 150; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 10;
+    fireworksParticles.push({
+      x: cx + (Math.random() - 0.5) * 60,
+      y: cy + (Math.random() - 0.5) * 40,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - Math.random() * 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      radius: 2 + Math.random() * 4,
+      life: 1,
+      decay: 0.008 + Math.random() * 0.02,
+      gravity: 0.06 + Math.random() * 0.04
+    });
+  }
+  if (!fireworksAnimId) animateFireworks();
+}
+
+function animateFireworks() {
+  fireworksCtx.clearRect(0, 0, fireworksCtx.canvas.width, fireworksCtx.canvas.height);
+  let alive = 0;
+  fireworksParticles.forEach(p => {
+    if (p.life <= 0) return;
+    alive++;
+    p.vx *= 0.99;
+    p.vy *= 0.99;
+    p.vy += p.gravity;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    fireworksCtx.globalAlpha = p.life;
+    fireworksCtx.fillStyle = p.color;
+    fireworksCtx.beginPath();
+    fireworksCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    fireworksCtx.fill();
+  });
+  fireworksCtx.globalAlpha = 1;
+  if (alive > 0) {
+    fireworksAnimId = requestAnimationFrame(animateFireworks);
+  } else {
+    stopFireworks();
+  }
+}
+
+function stopFireworks() {
+  if (fireworksAnimId) { cancelAnimationFrame(fireworksAnimId); fireworksAnimId = null; }
+  fireworksParticles = [];
+  const canvas = document.getElementById('fireworksCanvas');
+  canvas.classList.add('hidden');
+  if (fireworksCtx) fireworksCtx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// ---------- Render ----------
+function renderMemberChips() {
+  const container = document.getElementById('memberChips');
+  container.innerHTML = allMembersData.map(m =>
+    `<div class="member-chip">
+      <div class="member-avatar" style="background:${m.avatar_color}">${m.name[0]}</div>
+      ${m.name}
+      <span class="delete-member" onclick="event.stopPropagation();deleteMember(${m.id})" title="删除">×</span>
+    </div>`
+  ).join('');
+}
+
+function renderStats() {
+  const checkedIn = stats.filter(s => s.checked_in_today).length;
+  const tasksDone = stats.reduce((a, s) => a + s.today_tasks_done, 0);
+  document.getElementById('statMembers').textContent = stats.length;
+  document.getElementById('statToday').textContent = checkedIn;
+  document.getElementById('statTasks').textContent = tasksDone;
+
+  // Absent alert: members with no check-in for >3 days (including never)
+  const absent = stats.filter(s =>
+    s.days_since_last_checkin === null || s.days_since_last_checkin >= 3
+  );
+  const alert = document.getElementById('absentAlert');
+  const alertText = document.getElementById('absentText');
+  const alertList = document.getElementById('absentList');
+
+  if (absent.length === 0) {
+    alert.classList.add('hidden');
+  } else {
+    alert.classList.remove('hidden');
+    alertText.innerHTML = `<strong>${absent.length}</strong> 人超过 3 天未打卡：`;
+    alertList.innerHTML = absent.map(s => {
+      if (s.days_since_last_checkin === null) {
+        return `<span class="alert-badge never">${escHtml(s.name)} · 从未打卡</span>`;
+      }
+      return `<span class="alert-badge">${escHtml(s.name)} · <span class="days">${s.days_since_last_checkin}</span> 天</span>`;
+    }).join('');
+  }
+}
+
+function renderLeaderboard() {
+  const body = document.getElementById('leaderboardBody');
+  if (stats.length === 0) {
+    body.innerHTML = '<div class="lb-empty">暂无成员</div>';
+    return;
+  }
+  // Sort by total_checkins descending
+  const sorted = [...stats].sort((a, b) => b.total_checkins - a.total_checkins);
+  const rankClasses = ['gold', 'silver', 'bronze'];
+  body.innerHTML = sorted.map((m, i) => {
+    const rc = rankClasses[i] || '';
+    const rankDisplay = i < 3
+      ? ['🥇','🥈','🥉'][i]
+      : `<span class="lb-rank">${i + 1}</span>`;
+    return `
+      <div class="leaderboard-item">
+        ${i < 3
+          ? `<span style="font-size:20px;flex-shrink:0">${rankDisplay}</span>`
+          : rankDisplay
+        }
+        <div class="lb-avatar" style="background:${m.avatar_color}">${escHtml(m.name[0])}</div>
+        <span class="lb-name">${escHtml(m.name)}</span>
+        <span class="lb-count">${m.total_checkins} 天</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTaskGrid() {
+  const grid = document.getElementById('taskGrid');
+  if (stats.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:#94a3b8;font-size:15px;">还没有成员，点击「+ 添加成员」开始吧</div>';
+    return;
+  }
+
+  // Build member-task map
+  const memberTasks = {};
+  tasks.forEach(t => {
+    if (!memberTasks[t.member_id]) memberTasks[t.member_id] = [];
+    memberTasks[t.member_id].push(t);
+  });
+
+  grid.innerHTML = stats.map(m => {
+    const mt = memberTasks[m.id] || [];
+    const checkedIn = m.checked_in_today;
+    const taskItems = mt.map(t => `
+      <div class="task-item">
+        <div class="task-checkbox${t.completed ? ' done' : ''}" onclick="toggleTask(${t.id})">${t.completed ? '✓' : ''}</div>
+        <span class="task-title${t.completed ? ' done' : ''}">${escHtml(t.title)}</span>
+        <button class="task-delete" onclick="deleteTask(${t.id})" title="删除">×</button>
+      </div>
+    `).join('');
+
+    return `
+      <div class="member-card">
+        <div class="member-card-header">
+          <div class="member-card-info">
+            <div class="member-card-avatar" style="background:${m.avatar_color}">${m.name[0]}</div>
+            <span class="member-card-name">${escHtml(m.name)}</span>
+          </div>
+          ${checkedIn
+            ? `<button class="checkin-btn checked" onclick="removeCheckin(${m.id})" title="取消打卡">✓ 已打卡</button>`
+            : `<button class="checkin-btn unchecked" onclick="manualCheckin(${m.id})" title="手动打卡">打卡</button>`
+          }
+        </div>
+        <div class="member-card-stats" style="padding:0 16px 8px;font-size:12px;color:var(--text-secondary);">
+          累计打卡 ${m.total_checkins} 次 · 今日 ${m.today_tasks_done}/${m.today_tasks_total} 任务
+        </div>
+        <div class="member-card-tasks">
+          ${taskItems || '<div class="empty-tasks">暂无任务，添加一个吧</div>'}
+          <div class="add-task-row">
+            <input id="task-input-${m.id}" placeholder="添加新任务..." maxlength="100" onkeydown="if(event.key==='Enter')addTask(${m.id})">
+            <button onclick="addTask(${m.id})">添加</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ---------- Main ----------
+async function refreshAll() {
+  updateDateDisplay();
+  try {
+    const [m, t, s] = await Promise.all([
+      api('/api/members'),
+      api('/api/tasks?date=' + currentDate),
+      api('/api/stats')
+    ]);
+    allMembersData = m;
+    tasks = t;
+    stats = s;
+    renderMemberChips();
+    renderStats();
+    renderLeaderboard();
+    renderTaskGrid();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Keyboard shortcut for modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!document.getElementById('congratsOverlay').classList.contains('hidden')) {
+      closeCongrats();
+    } else {
+      hideAddMember();
+    }
+  }
+  if (e.key === 'Enter' && !document.getElementById('addMemberModal').classList.contains('hidden')) {
+    addMember();
+  }
+});
+
+// Click outside modal to close
+document.getElementById('addMemberModal').addEventListener('click', function(e) {
+  if (e.target === this) hideAddMember();
+});
+document.getElementById('congratsOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeCongrats();
+});
+
+// Init
+updateDateDisplay();
+refreshAll();
+</script>
+</body>
+</html>
