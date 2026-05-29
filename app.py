@@ -7,6 +7,13 @@ from flask import Flask, request, jsonify, render_template
 app = Flask(__name__)
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "study.db")
 
+# Use Beijing time (UTC+8) for all date calculations
+TZ_OFFSET = timedelta(hours=8)
+
+
+def today_str():
+    return (datetime.utcnow() + TZ_OFFSET).strftime("%Y-%m-%d")
+
 
 def get_local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -105,7 +112,7 @@ def delete_member(member_id):
 
 @app.route("/api/tasks", methods=["GET"])
 def list_tasks():
-    task_date = request.args.get("date", date.today().isoformat())
+    task_date = request.args.get("date", today_str())
     db = get_db()
     tasks = db.execute(
         """SELECT t.*, m.name as member_name, m.avatar_color
@@ -123,7 +130,7 @@ def create_task():
     data = request.get_json()
     member_id = data.get("member_id")
     title = (data.get("title") or "").strip()
-    task_date = data.get("date", date.today().isoformat())
+    task_date = data.get("date", today_str())
     if not member_id or not title:
         return jsonify({"error": "成员和任务内容不能为空"}), 400
     db = get_db()
@@ -190,7 +197,7 @@ def delete_task(task_id):
 def manual_checkin():
     data = request.get_json()
     member_id = data.get("member_id")
-    check_date = data.get("date", date.today().isoformat())
+    check_date = data.get("date", today_str())
     if not member_id:
         return jsonify({"error": "成员不能为空"}), 400
     db = get_db()
@@ -207,7 +214,7 @@ def manual_checkin():
 def remove_checkin():
     data = request.get_json()
     member_id = data.get("member_id")
-    check_date = data.get("date", date.today().isoformat())
+    check_date = data.get("date", today_str())
     db = get_db()
     db.execute(
         "DELETE FROM check_ins WHERE member_id = ? AND check_date = ?",
@@ -222,7 +229,7 @@ def remove_checkin():
 
 @app.route("/api/stats", methods=["GET"])
 def get_stats():
-    today = date.today().isoformat()
+    today = today_str()
     db = get_db()
 
     members = db.execute("SELECT * FROM members ORDER BY created_at").fetchall()
